@@ -32,6 +32,11 @@ function paint([W, H, title]) {
     return c.toDataURL('image/webp', 1);
   });
 }
+// 只留下影像本身的 VP8L 區塊，去掉瀏覽器附加的色彩描述
+function plain(b) {
+  const at = b.indexOf('VP8L'), body = b.subarray(at, at + 8 + b.readUInt32LE(at + 4) + (b.readUInt32LE(at + 4) & 1)), head = Buffer.from('RIFF0000WEBP');
+  head.writeUInt32LE(body.length + 4, 4); return Buffer.concat([head, body]);
+}
 (async () => {
   let browser; try { browser = await chromium.launch(); } catch (e) { browser = await chromium.launch({ channel: 'msedge' }); }
   const page = await browser.newPage(), svg = fs.readFileSync(path.join(PUB, 'favicon.svg'), 'utf8'), png = {};
@@ -46,6 +51,6 @@ function paint([W, H, title]) {
   list.forEach((n, i) => { const o = 6 + i * 16; head[o] = head[o + 1] = n; head.writeUInt16LE(1, o + 4); head.writeUInt16LE(32, o + 6); head.writeUInt32LE(png[n].length, o + 8); head.writeUInt32LE(at, o + 12); at += png[n].length; });
   put('favicon.ico', Buffer.concat([head, ...list.map((n) => png[n])]));
   await page.goto(URL_);
-  for (const [f, size] of [['seo', [1200, 630, true]], ['cover', [1200, 675, false]]]) put(`assets/images/${f}.webp`, Buffer.from((await page.evaluate(paint, size)).split(',')[1], 'base64'));
+  for (const [f, size] of [['seo', [1200, 630, true]], ['cover', [1200, 675, false]]]) put(`assets/images/${f}.webp`, plain(Buffer.from((await page.evaluate(paint, size)).split(',')[1], 'base64')));
   await browser.close();
 })();
