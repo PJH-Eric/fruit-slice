@@ -66,11 +66,13 @@ const L = [
   [60, [{ mangosteen: 9, passionfruit: 9 }, { peach: 7, apple: 7, pomegranate: 6 }], ['orange', 'watermelon', 'dragonfruit'], { hive: 0.55, gap: 1.25 }],
   [60, [{ mango: 8, papaya: 7, coconut: 7 }, { watermelon: 14, avocado: 7, starfruit: 6 }], ['orange', 'apple', 'guava'], { hive: 0.6, gap: 1.2, bigAt: [34, 46] }]
 ];
-export const SHOPS = ['stall', 'parlor', 'market'];
+export const SHOPS = ['stall', 'parlor', 'market'];      // 每家店 10 關
 export const LEVELS = L.map(([duration, orders, others, o = {}], i) => ({
   id: 'level', level: i + 1, seed: 7000 + i, duration, countdown: 3, orders, others,
   phases: [{ until: duration, gap: o.gap || 1.4, min: 2, max: i < 3 ? 2 : i < 20 ? 3 : 4, hive: o.hive || 0 }],
   bigAt: o.bigAt || [],
-  fast: Math.round(duration * (i < 10 ? 0.45 : i < 20 ? 0.4 : 0.28))      // 剩幾秒以上拿第三顆星
+  fast: { 10: 14, 19: 12, 20: 12, 27: 8, 30: 11 }[i + 1] || Math.round(duration * (i < 10 ? 0.4 : i < 20 ? 0.34 : 0.24))      // 剩幾秒以上拿第三顆星
 }));
+export const RULES = { timed: TIMED, endless: ENDLESS, kids: KIDS };
+export const SCENE = { timed: 'parlor', endless: 'market', kids: 'stall', tutorial: 'stall' };
 export const PRECISE = 0.8;       // 正確率達到多少拿第二顆星

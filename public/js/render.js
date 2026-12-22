@@ -1,13 +1,15 @@
 // 畫面：水果、切開的兩半、果汁、刀光與浮出的分數。只讀取一局的狀態，不改規則。
 import { SHAPES, makeView, fruitAt, cutFace } from './rules.js';
-import { SPRITE_SPAN, FACE_SPAN, JUICE, buildSprites, drawWall, drawCounter, counterHeight, halo } from './art.js';
+import { SPRITE_SPAN, FACE_SPAN, JUICE, buildSprites, drawCounter, counterHeight, halo } from './art.js';
+import { drawScene } from './scene.js';
+import { t as say } from './i18n.js';
 
 const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
 const taper = (k) => (k < 0.8 ? (k / 0.8) ** 0.8 : Math.sqrt(Math.max(0, 1 - (k - 0.8) / 0.2)));   // 前後都收尖
 
 export function createRenderer({ wall, stage, counter }) {
   const g = stage.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let view = null, sprites = {}, dpr = 1, juice = 1, shake = 0, clock = 0;
+  let view = null, sprites = {}, dpr = 1, juice = 1, shake = 0, clock = 0, scene = 'parlor', noteTop = 112;
   let halves = [], drops = [], stains = [], notes = [], fallen = [], bees = [];
 
   const api = {
@@ -15,6 +17,15 @@ export function createRenderer({ wall, stage, counter }) {
     get calm() { return calm.matches; },
     get floor() { return view.h - counterHeight(view.h); },
     setJuice(v) { juice = v; },
+    get sprites() { return sprites; },
+    setNoteTop(v) { noteTop = v; },
+    setScene(v) { if (v !== scene) { scene = v; paintWall(); } },
+    // 把目前畫面以 (x, y) 為中心剪下一塊，畫進 to
+    capture(to, x, y) {
+      const k = to.getContext('2d'), w = Math.min(view.w, view.r * 7.2), h = w * to.height / to.width;
+      const sx = Math.max(0, Math.min(view.w - w, x - w / 2)), sy = Math.max(0, Math.min(view.h - h, y - h / 2));
+      for (const c of [wall, stage, counter]) k.drawImage(c, sx * dpr, sy * dpr, w * dpr, h * dpr, 0, 0, to.width, to.height);
+    },
     clear() { halves = []; drops = []; stains = []; notes = []; fallen = []; bees = []; shake = 0; },
     shake() { if (!calm.matches) shake = 1; },
     counts: () => ({ halves: halves.length, drops: drops.length }),
@@ -24,9 +35,8 @@ export function createRenderer({ wall, stage, counter }) {
       dpr = Math.min(2, devicePixelRatio || 1);
       view = makeView(w, h);
       for (const c of [wall, stage, counter]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-      for (const [c, paint] of [[wall, drawWall], [counter, drawCounter]]) {
-        const k = c.getContext('2d'); k.setTransform(dpr, 0, 0, dpr, 0, 0); paint(k, w, h);
-      }
+      const k = counter.getContext('2d'); k.setTransform(dpr, 0, 0, dpr, 0, 0); drawCounter(k, w, h);
+      paintWall();
       api.clear();
       sprites = buildSprites(view.r * dpr * 1.15);
     },
@@ -84,7 +94,7 @@ export function createRenderer({ wall, stage, counter }) {
     },
     note(text, x, y, size = 0.8, bad = false) {
       const m = view.r * 1.7;
-      notes.push({ text, x: Math.max(m, Math.min(view.w - m, x)), y: Math.max(112, y), size, bad, age: 0 });
+      notes.push({ text, x: Math.max(m, Math.min(view.w - m, x)), y: Math.max(noteTop, y), size, bad, age: 0 });
     },
 
     update(dt, real) {                                    // dt：遊戲時間；real：實際時間
@@ -103,7 +113,7 @@ export function createRenderer({ wall, stage, counter }) {
       notes = notes.filter((n) => n.age < 0.9);
     },
 
-    draw(round, trail, ts) {
+    draw(round, trails, ts) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, view.w, view.h);
       if (shake > 0.02) g.translate((Math.random() - 0.5) * 7 * shake, (Math.random() - 0.5) * 7 * shake);
       for (const s of stains) {
@@ -122,11 +132,14 @@ export function createRenderer({ wall, stage, counter }) {
         g.beginPath(); g.ellipse(d.x, d.y, d.r * (1 + Math.min(0.9, v / view.r / 9)), d.r, Math.atan2(d.vy, d.vx), 0, 7); g.fill();
       }
       g.globalAlpha = 1;
-      drawTrail(trail, ts);
+      for (const trail of trails) drawTrail(trail, ts);
       drawNotes();
     }
   };
 
+  function paintWall() {
+    const k = wall.getContext('2d'); k.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(k, view.w, view.h, scene);
+  }
   function body(kind, rot, r) {
     const size = SPRITE_SPAN * r;
     g.rotate(rot); g.drawImage(sprites[kind].body, -size, -size, size * 2, size * 2);
@@ -160,7 +173,7 @@ export function createRenderer({ wall, stage, counter }) {
     g.globalAlpha = 0.5; g.fillStyle = '#fff';            // 亮點固定在左上，不跟著水果轉
     g.beginPath(); g.ellipse(-r * 0.36, -r * 0.42, r * 0.2, r * 0.1, -0.75, 0, 7); g.fill();
     g.globalAlpha = 1;
-    if (f.type === 'big') label(`還要 ${f.cutsLeft} 刀`, 0, 0, r * 0.3);
+    if (f.type === 'big') label(say('n.more', { n: f.cutsLeft }), 0, 0, r * 0.3);
     if (f.type === 'hive') for (let i = 0; i < 3; i++) {
       const a = clock * (2.2 + i * 0.5) + i * 2.1;
       bee(Math.cos(a) * r * 1.4, Math.sin(a) * r * 0.75, 1, Math.sin(a) > 0);

@@ -1,12 +1,17 @@
 {
   "name": "fruit-slice",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
-  "description": "水果切切樂：純單機滑動切水果小遊戲（M0 手感原型）",
+  "description": "水果切切樂：手指滑過就切開水果的單機小遊戲",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "gen:hans": "node scripts/gen-hans.mjs",
+    "balance": "node scripts/balance.mjs",
+    "check": "node scripts/play-check.cjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

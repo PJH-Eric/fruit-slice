@@ -605,6 +605,12 @@ export function halo(g, r) {
   });
 }
 
+export function face(kind, px) {                           // 剖面圖
+  const [c, g] = canvasOf(px / 2.2, 1.1);
+  INSIDE[kind](g);
+  return c;
+}
+export const OUTSIDE_ART = (g, kind) => OUTSIDE[kind](g, SHAPES[kind].a, SHAPES[kind].b);
 export function buildSprites(px) {
   const out = {};
   for (const kind of Object.keys(SHAPES)) {
@@ -620,43 +626,6 @@ export function buildSprites(px) {
 // ---- 場景：老冰果室的磁磚牆、價目條與磨石子檯面 ----
 
 export function counterHeight(h) { return Math.max(44, h * 0.1); }
-
-export function drawWall(g, w, h) {
-  const u = Math.max(44, Math.min(w, h) * 0.085), dado = h * 0.6;
-  g.fillStyle = '#d3e2da'; g.fillRect(0, 0, w, h);
-  const rng = makeRng(11);
-  for (let y = 0; y < h; y += u) {
-    const low = y + u > dado;
-    for (let x = 0; x < w; x += u) {
-      const n = rng() * 0.07;
-      g.fillStyle = low ? '#5d958a' : '#e4eee6'; g.fillRect(x, y, u - 2, u - 2);
-      g.fillStyle = `rgba(20,60,55,${n})`; g.fillRect(x, y, u - 2, u - 2);
-      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x + 3, y + 3, u - 10, 2);
-    }
-  }
-  const band = Math.floor(dado / u) * u;
-  g.fillStyle = '#a5382f'; g.fillRect(0, band - 9, w, 7);
-  // 手寫價目條：窄畫面少掛幾張
-  const items = [['西瓜汁', '三十'], ['鳳梨汁', '卅五'], ['楊桃湯', '廿五'], ['紅豆冰', '三十'], ['木瓜牛奶', '四十']];
-  const fs = Math.max(15, Math.min(30, h * 0.03)), pw = fs * 1.9, gap = pw * 1.5;
-  const count = Math.max(2, Math.min(items.length, Math.floor(w * 0.6 / gap)));
-  const top = Math.max(76, h * 0.13);
-  if (h > 460) for (let i = 0; i < count; i++) {
-    const x = w / 2 + (i - (count - 1) / 2) * gap, ph = fs * 7.6;
-    g.save(); g.translate(x, top); g.rotate((rng() - 0.5) * 0.05);
-    g.fillStyle = 'rgba(30,60,50,.16)'; g.fillRect(-pw / 2 + 4, 5, pw, ph);
-    g.fillStyle = i % 2 ? '#f6ecd0' : '#f3ddd2'; g.fillRect(-pw / 2, 0, pw, ph);
-    g.fillStyle = 'rgba(150,45,38,.62)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${fs}px "DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif`;
-    [...items[i][0]].forEach((c, k) => g.fillText(c, 0, fs * (0.9 + k * 1.08)));
-    g.fillStyle = 'rgba(40,60,55,.6)'; g.font = `700 ${fs * 0.8}px "DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif`;
-    [...items[i][1]].forEach((c, k) => g.fillText(c, 0, fs * (5.55 + k * 0.95)));
-    g.restore();
-  }
-  const sun = g.createLinearGradient(0, 0, w, h);          // 斜斜照進來的午後陽光
-  sun.addColorStop(0, 'rgba(255,240,190,.34)'); sun.addColorStop(0.45, 'rgba(255,240,190,.05)'); sun.addColorStop(1, 'rgba(10,45,50,.22)');
-  g.fillStyle = sun; g.fillRect(0, 0, w, h);
-}
 
 export function drawCounter(g, w, h) {
   const top = h - counterHeight(h), rng = makeRng(23);

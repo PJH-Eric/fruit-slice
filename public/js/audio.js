@@ -39,7 +39,7 @@ export function unlock() {                       // 必須在使用者的點按�
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') ctx.resume().then(tune, () => {}); else tune();
 }
 
 function burst(type, f0, f1, q, gain, len, delay = 0) {
@@ -92,3 +92,37 @@ export const rainbow = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(
 export const thunk = () => { if (ready()) { burst('lowpass', 700, 160, 1, 0.9, 0.16); tone(170, 80, 0.16, 0.4, 'sine'); } };
 export const finish = () => { tone(1047, 1040, 1, 0.22, 'sine'); tone(1575, 1560, 0.7, 0.1, 'sine'); tone(2637, 2600, 0.4, 0.05, 'sine'); };
 export const record = () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.32, 0.17, 'triangle', 0.15 + i * 0.1));
+
+// ---- 背景音樂：五聲音階的小調子，隨場景換速度與音高。提前排好下一小節，不受畫面卡頓影響 ----
+const SONGS = {
+  parlor: { bpm: 92, root: 261.63, bass: [0, -5, -3, -7] }, stall: { bpm: 104, root: 293.66, bass: [0, -3, -5, -7] }, market: { bpm: 116, root: 220, bass: [0, 3, -4, -2] }
+};
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+const PHRASES = [[4, , 5, 4, 2, , 1, ], [2, , 4, , 3, 2, 1, ], [0, , 2, 3, 4, , 5, ], [4, 3, 2, , 1, , 0, ]];
+let musicOn = true, wantMusic = false, song = 'parlor', bar = 0, nextBar = 0, musicOut = null, musicTimer = 0;
+export function setMusic(on) { musicOn = on; tune(); }
+export function playMusic(name) { wantMusic = !!name; if (name && name !== song) { song = name; bar = 0; } tune(); }
+function tune() {
+  const run = musicOn && wantMusic && ctx && ctx.state === 'running';
+  if (!run) { clearInterval(musicTimer); musicTimer = 0; if (musicOut) musicOut.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); return; }
+  if (!musicOut) { musicOut = ctx.createGain(); musicOut.connect(ctx.destination); }
+  musicOut.gain.setTargetAtTime(0.16, ctx.currentTime, 0.2);
+  if (!musicTimer) { nextBar = ctx.currentTime + 0.1; musicTimer = setInterval(compose, 200); }
+}
+function pluck(f, at, len, gain, type) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(gain, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g); g.connect(musicOut); o.start(at); o.stop(at + len + 0.02);
+}
+function compose() {
+  if (ctx.state !== 'running') return;
+  if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + 0.05;       // 分頁停過一陣子就從現在接上
+  if (nextBar > ctx.currentTime + 0.6) return;
+  const s = SONGS[song], beat = 60 / s.bpm / 2, up = (n) => s.root * 2 ** (n / 12);
+  const phrase = PHRASES[[0, 1, 0, 3, 2, 1, 2, 3][bar % 8]], low = s.bass[bar % 4];
+  for (let i = 0; i < 8; i++) if (phrase[i] !== undefined) pluck(up(PENTA[phrase[i] + (bar % 16 > 7 && i % 4 === 0 ? 2 : 0)]), nextBar + i * beat, beat * 2.2, 0.5, 'triangle');
+  for (const i of [0, 4]) pluck(up(low - 12), nextBar + i * beat, beat * 3, 0.6, 'sine');
+  for (const i of [2, 6]) for (const c of [0, 4, 7]) pluck(up(low + c), nextBar + i * beat, beat * 1.1, 0.14, 'triangle');
+  nextBar += beat * 8; bar++;
+}
+export function rest(quiet) { if (ctx) (quiet ? ctx.suspend() : ctx.resume()).then(tune, () => {}); }    // 分頁隱藏時全部靜音

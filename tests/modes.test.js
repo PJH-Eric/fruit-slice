@@ -31,7 +31,7 @@ test('30 關：每張訂單的時段內都有 1.5 倍以上的水果，第 11 �
 
 test('關卡內容鎖定：發佈後要改關卡，必須有意識地更新這個值', () => {
   const hash = createHash('sha256').update(JSON.stringify(LEVELS.map((l) => [l, planRound(l.seed, l).map((f) => [f.type, f.kind, f.born.toFixed(3), f.x0.toFixed(3)])]))).digest('hex').slice(0, 16);
-  assert.equal(hash, '6fa58eb5d9159822');
+  assert.equal(hash, 'f7d28f8ae45cce98');
 });
 
 test('訂單：切對扣份數，切錯與多切只算錯，全部完成就過關', () => {
@@ -85,6 +85,6 @@ test('教學：做到才前進，沒做到重來，三步完成', () => {
 
 test('壞掉的紀錄個別丟棄，好的留著', () => {
   const d = clean({ best: { timed: 'x', endless: 12.5 }, levels: { 1: 3, 2: 9, 99: 1 }, seen: { apple: 4, rock: 2 }, settings: { sound: 'off', juice: 5 } });
-  assert.deepEqual([d.best, d.levels, d.seen, d.settings], [{ timed: 0, endless: 12.5 }, { 1: 3 }, { apple: 4 }, { sound: 'off', juice: 'mid', voice: 'on' }]);
+  assert.deepEqual([d.best, d.levels, d.seen, d.settings], [{ timed: 0, endless: 12.5 }, { 1: 3 }, { apple: 4 }, { sound: 'off', music: 'on', voice: 'on', juice: 'mid' }]);
   assert.equal(clean(null).version, 1);
 });
