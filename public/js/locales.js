@@ -1,7 +1,7 @@
 // 所有介面文字：[繁體中文, English]。簡體中文由 npm run gen:hans 從繁中產生（locales-hans.js），不要手改。
 export const TEXT = {
   'title': ['水果切切樂', 'Fruit Slice'],
-  'doc': ['水果切切樂｜免費切水果小遊戲', 'Fruit Slice | Free fruit cutting game'],
+  'doc': ['水果切切樂｜免費切水果小遊戲・手機平板都能玩', 'Fruit Slice | Free fruit cutting game'],
   'lead': ['手指滑過，切開看看裡面長什麼樣子', 'Swipe to cut fruit and see what is inside'],
   'back': ['返回', 'Back'], 'home': ['回到首頁', 'Home'], 'lobby': ['返回遊戲大廳', 'Game lobby'],
   'pause': ['暫停', 'Pause'], 'paused': ['暫停中', 'Paused'], 'resume': ['繼續', 'Resume'], 'restart': ['重新開始', 'Restart'],

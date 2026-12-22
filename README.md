@@ -45,4 +45,4 @@ node scripts/make-art.cjs           重新產生圖示與分享圖
 
 ## 發佈
 
-`.github/workflows/pages.yml` 會在推送到 `main` 後測試並部署到 GitHub Pages，網址預設為 https://pjh-eric.github.io/fruit-slice/ （`seo.config.json`）。目前還沒有建立遠端倉庫，也還沒發佈。
+`.github/workflows/pages.yml` 會在推送到 `main` 後測試並部署到 GitHub Pages，網址預設為 https://pjh-eric.github.io/fruit-slice/ （`seo.config.json`）。GA4 與 SEO 標籤在部署時由 `scripts/inject-seo.cjs` 注入，本機不會送出統計。
