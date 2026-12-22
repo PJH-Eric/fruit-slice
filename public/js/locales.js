@@ -3,7 +3,7 @@ export const TEXT = {
   'title': ['水果切切樂', 'Fruit Slice'],
   'doc': ['水果切切樂｜免費切水果小遊戲・手機平板都能玩', 'Fruit Slice | Free fruit cutting game'],
   'lead': ['手指滑過，切開看看裡面長什麼樣子', 'Swipe to cut fruit and see what is inside'],
-  'back': ['返回', 'Back'], 'home': ['回到首頁', 'Home'], 'lobby': ['返回遊戲大廳', 'Game lobby'],
+  'back': ['返回', 'Back'], 'home': ['回到首頁', 'Home'], 'lobby': ['返回遊戲大廳', 'Game lobby'], 'sponsor': ['贊助', 'Sponsor'],
   'pause': ['暫停', 'Pause'], 'paused': ['暫停中', 'Paused'], 'resume': ['繼續', 'Resume'], 'restart': ['重新開始', 'Restart'],
   'settings': ['設定', 'Settings'], 'done': ['完成', 'Done'], 'defaults': ['恢復預設', 'Reset settings'], 'language': ['切換語言', 'Change language'],
   'set.sound': ['音效', 'Sound'], 'set.music': ['音樂', 'Music'], 'set.voice': ['念出水果', 'Say names'], 'set.juice': ['果汁量', 'Juice'],

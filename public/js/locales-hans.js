@@ -6,6 +6,7 @@ export const HANS = {
   "back": "返回",
   "home": "回到首页",
   "lobby": "返回游戏大厅",
+  "sponsor": "赞助",
   "pause": "暂停",
   "paused": "暂停中",
   "resume": "继续",
