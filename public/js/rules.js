@@ -4,24 +4,28 @@
 export const SHAPES = {
   watermelon: { a: 1.14, b: 1.06 },
   pineapple: { a: 1.24, b: 0.88 },
-  starfruit: { a: 1.26, b: 0.86 }
+  starfruit: { a: 1.26, b: 0.86 },
+  dragonfruit: { a: 1.12, b: 0.92 },
+  hive: { a: 1.05, b: 0.95 }
 };
 
 export const COMBO_GAP = 0.25;   // 秒：兩顆間隔超過這個時間就算新的一刀
 export const MIN_SPEED = 0.55;   // 每秒至少滑過「畫面短邊」的幾倍才算在切
 export const CENTER = 0.2;       // 刀痕離中心多近算正中（以水果半徑為 1）
 
-export function makeView(w, h, sizeScale = 1) {
-  return { w, h, r: Math.max(34, Math.sqrt(w * h) * 0.085) * sizeScale };
+export const TOLERANCE = 0.1;    // 刀痕判定放寬多少（以水果基準半徑為 1）
+
+export function makeView(w, h) {
+  return { w, h, r: Math.max(34, Math.sqrt(w * h) * 0.085) };
 }
 
 // 出場後 t 秒的位置與角度。水果記的是比例，所以旋轉螢幕時會跟著新版面走。
 export function fruitAt(f, t, view) {
-  const p = t / f.air;
-  const margin = Math.min(view.w * 0.3, 24 + view.r * 1.3);   // 避開左右邊緣，不觸發手機返回手勢
+  const p = t / f.air, r = view.r * (f.size || 1);
+  const margin = Math.min(view.w * 0.3, 24 + r * 1.3);   // 避開左右邊緣，不觸發手機返回手勢
   const span = view.w - margin * 2;
-  const start = view.h + view.r * 1.6;
-  const lift = view.h * f.apex + view.r * 1.6;
+  const start = view.h + r * 1.6;
+  const lift = view.h * f.apex + r * 1.6;
   return {
     x: margin + span * (f.x0 + (f.x1 - f.x0) * p),
     y: start - 4 * lift * p * (1 - p),
@@ -43,7 +47,9 @@ export function hitFruit(p0, p1, c0, c1, rot, a, b, tol = 0) {
   const dx = e.x - s.x, dy = e.y - s.y, len2 = dx * dx + dy * dy;
   const k = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(s.x * dx + s.y * dy) / len2));
   const dist = Math.hypot(s.x + k * dx, s.y + k * dy);
-  return dist <= 1 ? { dist, center: dist <= CENTER } : null;
+  // 剛碰到邊緣就算切開，所以正中要看「照這個方向切下去」會離中心多近
+  const line = len2 === 0 ? 1 : Math.abs(s.x * dy - s.y * dx) / Math.sqrt(len2);
+  return dist <= 1 ? { dist, center: line <= CENTER, k } : null;
 }
 
 // 切面的幾何：刀痕方向 dir（弧度）、刀痕離水果中心的距離 offset。
@@ -79,29 +85,4 @@ export function makeRng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-const KINDS = Object.keys(SHAPES);
-const PATTERN = [1, 1, 2, 3, 2, 3, 4, 2, 5];
-
-// 第 n 波要飛出的水果。同一波分散在不同直排，稍微錯開時間。
-export function makeWave(rng, n, amount = 1, airScale = 1) {
-  const count = Math.max(1, Math.round(PATTERN[n % PATTERN.length] * amount));
-  const flip = rng() < 0.5;
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const lane = (i + 0.5) / count;
-    const x0 = Math.min(1, Math.max(0, (flip ? 1 - lane : lane) + (rng() - 0.5) * 0.5 / count));
-    out.push({
-      kind: KINDS[Math.floor(rng() * KINDS.length)],
-      delay: i * (0.05 + rng() * 0.07),
-      x0,
-      x1: Math.min(1, Math.max(0, x0 + (0.5 - x0) * 0.35 + (rng() - 0.5) * 0.25)),
-      apex: 0.6 + rng() * 0.22,
-      air: (1.75 + rng() * 0.25) * airScale,
-      rot0: rng() * Math.PI * 2,
-      spin: (rng() < 0.5 ? -1 : 1) * (0.7 + rng() * 1.3)
-    });
-  }
-  return out;
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>水果切切樂（手感原型）</title>
+<title>水果切切樂</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,29 +12,72 @@
 <canvas id="wall" aria-hidden="true"></canvas>
 <canvas id="stage" role="img" aria-label="切水果的檯面"></canvas>
 <canvas id="counter" aria-hidden="true"></canvas>
+<div id="keys" aria-hidden="true" hidden><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd></div>
+<div id="edge" aria-hidden="true"></div>
 
-<div id="hud">
-  <p class="stat">切開 <b id="cuts">0</b></p>
-  <p class="stat">最多連切 <b id="best">0</b></p>
-  <button id="open" type="button" class="btn small">調整手感</button>
-</div>
+<header id="top">
+  <div id="play" hidden>
+    <p class="score"><span>分數</span><b id="score">0</b></p>
+    <div class="clock" role="timer"><span class="track"><i id="bar"></i></span><b id="time">60</b></div>
+    <button id="pauseBtn" type="button" class="tool" aria-label="暫停"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
+  </div>
+  <button id="settingsBtn" type="button" class="tool" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.7 1.7.7 2.4-1.5 2.8 2.8-1.5 2.4.7 1.7 2.7.6v4l-2.7.6-.7 1.7 1.5 2.4-2.8 2.8-2.4-1.5-1.7.7L14 25h-4l-.6-2.9-1.7-.7-2.4 1.5-2.8-2.8L4 17.700l-.7-1.700L.6 15.400v-4l2.700-.6.7-1.700L2.500 6.700l2.800-2.800 2.400 1.500 1.700-.7zM12 9.300a4 4 0 100 8 4 4 0 000-8z" transform="translate(.4 -.9) scale(.96)"/></svg></button>
+</header>
+<p id="double" class="tag" hidden></p>
+<p id="stung" class="tag dark" role="status" hidden>被蜜蜂叮了，停刀 1 秒</p>
+<div id="count" aria-live="assertive" hidden></div>
 
-<section id="intro" class="layer">
+<main id="home" class="layer clear">
   <div class="card">
     <h1>水果切切樂</h1>
-    <p>按住畫面滑過水果，就能切開。<br>一刀切過三顆以上算連切。</p>
-    <button id="start" type="button" class="btn">開始試切</button>
+    <p class="lead">60 秒內，手指滑過水果把它切開。</p>
+    <ul class="guide">
+      <li><i data-icon="starfruit"></i><b>水果 +10</b><span>切過中心再 +5</span></li>
+      <li><i data-icon="watermelon"></i><b>大西瓜 +50</b><span>要切 3 刀</span></li>
+      <li><i data-icon="dragonfruit"></i><b>彩虹火龍果</b><span>5 秒得分加倍</span></li>
+      <li><i data-icon="hive"></i><b>蜂窩 −50</b><span>停刀 1 秒，別碰</span></li>
+    </ul>
+    <p class="tip">一刀切過 3 顆以上，另有連切加分。</p>
+    <button id="start" type="button" class="btn">開始切</button>
+    <p id="homeBest" class="best"></p>
+  </div>
+</main>
+
+<section id="pause" class="layer" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+  <div class="card small">
+    <h2 id="pauseTitle">暫停中</h2>
+    <div class="stack">
+      <button id="resume" type="button" class="btn">繼續</button>
+      <button id="restart" type="button" class="btn plain">重新開始</button>
+      <button id="toHome" type="button" class="btn plain">回到首頁</button>
+    </div>
   </div>
 </section>
 
-<section id="panel" class="layer" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
-  <div class="card wide">
-    <h2 id="panelTitle">調整手感</h2>
+<section id="settings" class="layer" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="card">
+    <h2 id="setTitle">設定</h2>
     <div id="rows"></div>
     <div class="actions">
-      <button id="close" type="button" class="btn">繼續切</button>
-      <button id="again" type="button" class="btn plain">重新開始</button>
-      <button id="defaults" type="button" class="btn plain">恢復標準</button>
+      <button id="closeSettings" type="button" class="btn">完成</button>
+      <button id="defaults" type="button" class="btn plain">恢復預設</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="layer light" role="dialog" aria-modal="true" aria-labelledby="resTitle" hidden>
+  <div class="card result">
+    <div class="main">
+      <h2 id="resTitle">本局分數</h2>
+      <p id="score2"></p>
+      <p id="newBest" class="stamp">新紀錄</p>
+      <p id="oldBest" class="best"></p>
+      <p id="noSave" class="best" hidden>瀏覽器擋住儲存，這次的紀錄不會保留</p>
+    </div>
+    <dl id="facts"></dl>
+    <div class="actions">
+      <button id="again" type="button" class="btn">再來一局</button>
+      <button id="toHome2" type="button" class="btn plain">回到首頁</button>
     </div>
   </div>
 </section>

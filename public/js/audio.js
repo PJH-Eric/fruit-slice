@@ -1,8 +1,9 @@
 // 切聲全部即時合成。果皮硬度不同，切聲也不同；連切時音階往上。
-const TONE = {
+export const TONE = {
   watermelon: { snap: 1500, snapGain: 0.55, wet: 520, wetGain: 0.95, len: 0.2 },   // 厚皮、水分多
   pineapple: { snap: 2300, snapGain: 0.75, wet: 900, wetGain: 0.6, len: 0.15 },    // 粗硬
-  starfruit: { snap: 3800, snapGain: 0.7, wet: 1500, wetGain: 0.45, len: 0.1 }     // 清脆
+  starfruit: { snap: 3800, snapGain: 0.7, wet: 1500, wetGain: 0.45, len: 0.1 },    // 清脆
+  dragonfruit: { snap: 1800, snapGain: 0.4, wet: 700, wetGain: 0.85, len: 0.17 }   // 軟、多汁
 };
 const SCALE = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 
@@ -57,3 +58,21 @@ export function swish(speed) {                   // 揮刀的風聲，不連續�
   lastSwish = ctx.currentTime;
   burst('bandpass', 900, 2600, 1.1, Math.min(0.16, 0.05 * speed), 0.13);
 }
+
+// ---- 一局中的提示音 ----
+function tone(f0, f1, len, gain, type = 'triangle', delay = 0) {
+  if (!ready()) return;
+  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02);
+}
+export const countBeep = () => tone(523, 523, 0.14, 0.22);
+export const goBeep = () => { tone(784, 784, 0.4, 0.28); tone(1047, 1047, 0.4, 0.16); };
+export const tick = () => tone(1300, 900, 0.05, 0.16, 'square');
+export const buzz = () => { tone(190, 215, 0.4, 0.07, 'sawtooth'); };                          // 蜂窩出現
+export const sting = () => { tone(260, 90, 0.45, 0.28, 'sawtooth'); tone(275, 100, 0.45, 0.18, 'sawtooth'); };
+export const rainbow = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.25, 0.16, 'triangle', i * 0.055));
+export const thunk = () => { if (ready()) { burst('lowpass', 700, 160, 1, 0.9, 0.16); tone(170, 80, 0.16, 0.4, 'sine'); } };
+export const finish = () => { tone(1047, 1040, 1, 0.22, 'sine'); tone(1575, 1560, 0.7, 0.1, 'sine'); tone(2637, 2600, 0.4, 0.05, 'sine'); };
+export const record = () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.32, 0.17, 'triangle', 0.15 + i * 0.1));

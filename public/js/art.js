@@ -9,7 +9,8 @@ export const FACE_SPAN = 1.06;
 export const JUICE = {
   watermelon: ['#e8384a', '#f4636c', '#ff8d8a'],
   pineapple: ['#f2b51d', '#ffd34f', '#ffe68a'],
-  starfruit: ['#d9cf3a', '#eee56a', '#f7f2a4']
+  starfruit: ['#d9cf3a', '#eee56a', '#f7f2a4'],
+  dragonfruit: ['#e23c86', '#f7a9cb', '#ffffff']
 };
 
 function canvasOf(px, span) {
@@ -37,6 +38,46 @@ function roundShade(g, a, b, color, strength) {
 }
 
 const OUTSIDE = {
+  dragonfruit(g, a, b) {
+    const flap = (x, y, ang, len, w) => {                 // 帶綠尖的鱗片
+      g.save(); g.translate(x, y); g.rotate(ang);
+      g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * 0.9, -len * 0.55, w * 0.25, -len);
+      g.quadraticCurveTo(w * 1.1, -len * 0.45, w, 0); g.closePath();
+      const f = g.createLinearGradient(0, 0, 0, -len);
+      f.addColorStop(0, '#d42f77'); f.addColorStop(0.45, '#e8649a'); f.addColorStop(1, '#8dbb45');
+      g.fillStyle = f; g.fill(); g.strokeStyle = '#8f1c50'; g.lineWidth = 0.018; g.stroke();
+      g.restore();
+    };
+    for (let i = -2; i <= 2; i++) flap(i * 0.13, -a + 0.12, i * 0.34, 0.5 - Math.abs(i) * 0.05, 0.1);
+    for (const y of [-0.5, 0, 0.45]) for (const d of [-1, 1]) flap(d * b * Math.sqrt(1 - y * y / a / a) * 0.92, y, d * 0.75, 0.38, 0.13);
+    ellipse(g, b, a);
+    const f = g.createLinearGradient(0, -a, 0, a);
+    f.addColorStop(0, '#ea4f90'); f.addColorStop(1, '#cf2670');
+    g.fillStyle = f; g.fill();
+    for (const [y, xs] of [[0.7, [-0.3, 0.3]], [0.35, [-0.55, 0, 0.55]], [-0.05, [-0.3, 0.3]], [-0.42, [-0.5, 0, 0.5]]]) for (const x of xs) flap(x * b, y + 0.2, x * 0.7, 0.5, 0.17);
+    g.save(); ellipse(g, b, a); g.clip(); roundShade(g, a, b, '#6d0f3c', 0.6); g.restore();
+  },
+
+  hive(g, a, b) {
+    const spikes = 22;                                    // 鋸齒外框：不看顏色也分得出來
+    g.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const t = i / spikes * Math.PI, k = i % 2 ? 0.95 : 1.13;
+      g.lineTo(Math.cos(t) * b * k, Math.sin(t) * a * k);
+    }
+    g.closePath(); g.fillStyle = '#231a12'; g.fill();
+    g.save(); ellipse(g, b * 0.94, a * 0.94); g.clip();
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = i % 2 ? '#2b2016' : '#f3b61f';
+      g.beginPath(); g.ellipse(0, -a * 1.1 + i * a * 0.345, b * 1.3, a * 0.32, 0, 0, TAU); g.fill();
+      g.fillRect(-2, -a * 1.1 + i * a * 0.345, 4, 3);
+    }
+    roundShade(g, a, b, '#3a1d05', 0.6);
+    g.restore();
+    g.beginPath(); g.ellipse(0, a * 0.3, b * 0.27, a * 0.24, 0, 0, TAU); g.fillStyle = '#120b06'; g.fill();
+    g.strokeStyle = '#fbe29a'; g.lineWidth = 0.05; g.stroke();
+  },
+
   watermelon(g, a, b) {
     const rng = makeRng(7);
     g.save();
@@ -143,6 +184,16 @@ function drop(g, r, ang, len, w, color) {      // 沿半徑方向的水滴形籽
 }
 
 const INSIDE = {
+  dragonfruit(g) {
+    const rng = makeRng(9);
+    const ring = (r, c) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = c; g.fill(); };
+    ring(1, '#b81f62'); ring(0.94, '#ee6ba3'); ring(0.88, '#fbdde9'); ring(0.85, '#fdfbf7');
+    for (let i = 0; i < 230; i++) {
+      const t = rng() * TAU, r = Math.sqrt(rng()) * 0.8;
+      g.fillStyle = '#1f1a1c'; g.beginPath(); g.ellipse(Math.cos(t) * r, Math.sin(t) * r, 0.021, 0.013, t, 0, TAU); g.fill();
+    }
+  },
+
   watermelon(g) {
     const rng = makeRng(3);
     const ring = (r, c) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = c; g.fill(); };
@@ -224,13 +275,26 @@ const INSIDE = {
   }
 };
 
+// 首頁說明用的小圖
+export function icon(kind, px) {
+  const [c, g] = canvasOf(px / 3.1, 1.55);
+  if (kind === 'dragonfruit') halo(g, 1);
+  OUTSIDE[kind](g, SHAPES[kind].a, SHAPES[kind].b);
+  return c;
+}
+export function halo(g, r) {
+  ['#e34b4b', '#f2a12e', '#f3e04a', '#58b368', '#4b8fd6', '#8b5fc7'].forEach((c, i) => {
+    g.beginPath(); g.arc(0, 0, r * (1.48 - i * 0.055), 0, TAU); g.strokeStyle = c; g.lineWidth = r * 0.06; g.stroke();
+  });
+}
+
 export function buildSprites(px) {
   const out = {};
   for (const kind of Object.keys(SHAPES)) {
     const [body, g1] = canvasOf(px, SPRITE_SPAN);
     OUTSIDE[kind](g1, SHAPES[kind].a, SHAPES[kind].b);
     const [face, g2] = canvasOf(px, FACE_SPAN);
-    INSIDE[kind](g2);
+    if (INSIDE[kind]) INSIDE[kind](g2);
     out[kind] = { body, face };
   }
   return out;
