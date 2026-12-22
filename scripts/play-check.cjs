@@ -162,7 +162,7 @@ async function edge(browser) {
     },
     async 旋轉螢幕自動暫停() {
       const p = await open(browser, size, { save: SAVE }); await p.click('[data-mode="timed"]'); await p.evaluate(() => __game.jump(10)); await p.waitForTimeout(300);
-      await p.setViewportSize({ width: 768, height: 1024 }); await p.waitForTimeout(100); const s = await state(p); await p.click('#resume'); const r = await state(p);
+      await p.setViewportSize({ width: 768, height: 1024 }); await p.waitForFunction(() => __game.state().screen === 'pause', null, { timeout: 3000 }).catch(() => {}); const s = await state(p); await p.click('#resume'); const r = await state(p);
       return [(s.screen === 'pause' && r.count > 0 && Math.abs(r.t - s.t) < 0.05) || JSON.stringify([s.screen, r.count, s.t, r.t]), p];
     },
     async 切換語言不重置() {
