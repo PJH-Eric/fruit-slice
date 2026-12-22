@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pjh-eric.github.io/fruit-slice/sitemap.xml
