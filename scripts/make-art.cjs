@@ -6,7 +6,7 @@ const PUB = path.join(__dirname, '..', 'public'), URL_ = process.env.GAME_URL ||
 
 function paint([W, H, title]) {
   return Promise.all([import('/js/art.js'), import('/js/scene.js'), document.fonts.ready]).then(([art, scene]) => {
-    const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d', { alpha: false });     // 不透明、品質 1：輸出無損 WebP，與其他遊戲一致
     scene.drawScene(g, W, H, 'stall'); g.fillStyle = 'rgba(255,248,225,.35)'; g.fillRect(0, 0, W, H); art.drawCounter(g, W, H);
     const cx = title ? W * 0.31 : W * 0.5, cy = H * 0.5, R = H * 0.31;
     const whole = (k, x, y, r, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(r, r); art.OUTSIDE_ART(g, k); g.restore(); };
@@ -29,7 +29,7 @@ function paint([W, H, title]) {
       g.fillStyle = 'rgba(20,50,45,.25)'; g.fillRect(x + 10, y + 12, w, h); g.fillStyle = '#a5281f'; g.fillRect(x, y, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 6; g.strokeRect(x + 14, y + 14, w - 28, h - 28);
       g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * 0.2}px "DFKai-SB","BiauKai","Kaiti TC",serif`; g.fillText('水果', x + w / 2, y + h * 0.3); g.font = `900 ${H * 0.175}px "DFKai-SB","BiauKai","Kaiti TC",serif`; g.fillText('切切樂', x + w / 2, y + h * 0.7);
     }
-    return c.toDataURL('image/webp', 0.9);
+    return c.toDataURL('image/webp', 1);
   });
 }
 (async () => {
