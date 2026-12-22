@@ -1,23 +1,13 @@
-// 一局「限時切切」的規則：出水果、計分、蜂窩、倒數與結束。
+// 一局的規則：出水果、計分、訂單、蜂窩、倒數與結束。各模式的差別由 modes.js 的設定決定。
 // 只吃「經過多久」和「刀痕」，回傳發生了哪些事；畫面與聲音照事件反應。
+import { KINDS, TIMED, PRECISE } from './modes.js';
 import { SHAPES, COMBO_GAP, TOLERANCE, fruitAt, hitFruit, nextCombo, makeRng, makeView } from './rules.js';
 
-export const TIMED = {
-  duration: 60,
-  countdown: 3,
-  phases: [
-    { until: 20, gap: 1.6, min: 1, max: 2, hive: 0 },
-    { until: 40, gap: 1.4, min: 2, max: 3, hive: 0.55 },
-    { until: 60, gap: 1.2, min: 3, max: 5, hive: 0.75 }
-  ],
-  rainbowAt: [24, 46],
-  bigAt: [33, 53]
-};
 export const SCORE = { fruit: 10, center: 5, combo: [0, 0, 0, 15, 25, 40], big: 50, rainbow: 20, hive: -50 };
 export const LOCK = 1;            // 切到蜂窩後停刀幾秒
 export const DOUBLE = 5;          // 彩虹火龍果加倍幾秒
 const BIG = { size: 1.45, cuts: 3, air: 1.4 };
-const FRUITS = ['watermelon', 'pineapple', 'starfruit'];
+export const PORTION = 3;         // 訂單裡，一顆大西瓜算 3 份西瓜
 const LANES = 5, LANE_COOL = 0.3;
 
 export const comboBonus = (n) => SCORE.combo[Math.min(n, SCORE.combo.length - 1)];
@@ -38,25 +28,47 @@ export function hiveIsFair(hive, fruits) {
   }));
 }
 
-function throwItem(rng, lane, lanes, at) {
+function throwItem(rng, lane, lanes, at, rule, air) {
   const x0 = Math.min(1, Math.max(0, (lane + 0.5) / lanes + (rng() - 0.5) * 0.5 / lanes));
+  const [low, high] = rule.apex || [0.6, 0.82];
   return {
-    type: 'fruit', kind: FRUITS[Math.floor(rng() * FRUITS.length)], size: 1, need: 1, born: at,
+    type: 'fruit', kind: null, size: rule.size || 1, need: 1, born: at,
     x0, x1: Math.min(1, Math.max(0, x0 + (0.5 - x0) * 0.35 + (rng() - 0.5) * 0.25)),
-    apex: 0.6 + rng() * 0.22, air: 1.75 + rng() * 0.25,
+    apex: low + rng() * (high - low), air: (1.75 + rng() * 0.25) * air,
     rot0: rng() * Math.PI * 2, spin: (rng() < 0.5 ? -1 : 1) * (0.7 + rng() * 1.3)
   };
 }
+const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+
+// 訂單水果的份量：每張訂單各占一段時間，那段時間內至少飛出需求的 1.5 倍，所以一定做得完
+export const supplyOf = (need) => Math.ceil(need * 1.5);
+function fillOrders(rng, fruits, rule) {
+  const part = rule.duration / rule.orders.length;
+  const wanted = [...new Set(rule.orders.flatMap((o) => Object.keys(o)))];
+  rule.orders.forEach((order, i) => {
+    const here = fruits.filter((f) => f.born >= part * i && f.born < part * (i + 1));
+    const bag = [];
+    for (const [kind, need] of Object.entries(order)) {
+      const big = kind === 'watermelon' ? here.filter((f) => f.type === 'big').length * PORTION : 0;
+      for (let n = supplyOf(need) - big; n > 0; n--) bag.push(kind);
+    }
+    const slots = here.filter((f) => f.type === 'fruit');
+    if (bag.length > slots.length) throw new Error(`第 ${rule.level} 關水果不夠：${slots.length} < ${bag.length}`);
+    while (bag.length < slots.length) bag.push(pick(rng, rng() < 0.3 ? wanted : rule.others));   // 多出來的位置：三成放訂單水果，其餘放別的
+    for (const f of slots) f.kind = bag.splice(Math.floor(rng() * bag.length), 1)[0];
+  });
+}
 
 export function planRound(seed, rule = TIMED) {
+  if (rule.scripted) return [];
   const rng = makeRng(seed), out = [];
-  const rainbow = rule.rainbowAt.slice(), big = rule.bigAt.slice();
+  const rainbow = (rule.rainbowAt || []).slice(), big = (rule.bigAt || []).slice();
   let phase = 0;
   for (let at = 0.3; at <= rule.duration - 1.2; at += rule.phases[phase].gap) {
     while (at >= rule.phases[phase].until) phase++;
-    const p = rule.phases[phase], count = p.min + Math.floor(rng() * (p.max - p.min + 1));
+    const p = rule.phases[phase], count = p.min + Math.floor(rng() * (p.max - p.min + 1)), air = (rule.air || 1) * (p.air || 1);
     const flip = rng() < 0.5, wave = [];
-    for (let i = 0; i < count; i++) wave.push(throwItem(rng, flip ? count - 1 - i : i, count, at + i * (0.05 + rng() * 0.07)));
+    for (let i = 0; i < count; i++) wave.push(throwItem(rng, flip ? count - 1 - i : i, count, at + i * (0.05 + rng() * 0.07), rule, air));
     if (rainbow.length && at >= rainbow[0]) {
       rainbow.shift();
       Object.assign(wave[0], { type: 'rainbow', kind: 'dragonfruit' });
@@ -66,13 +78,22 @@ export function planRound(seed, rule = TIMED) {
       Object.assign(wave[0], { type: 'big', kind: 'watermelon', size: BIG.size, need: BIG.cuts, air: wave[0].air * BIG.air, spin: wave[0].spin * 0.4 });
     } else if (rng() < p.hive) {
       for (let tries = 0; tries < 24; tries++) {          // 找不到公平的位置就不放
-        const h = { ...throwItem(rng, tries % 2 ? 0 : 4, 5, at + rng() * 0.25), type: 'hive', kind: 'hive', spin: 0, rot0: 0 };
-        if (hiveIsFair(h, wave)) { wave.push(h); break; }
+        const h = { ...throwItem(rng, tries % 2 ? 0 : 4, 5, at + rng() * 0.25, rule, air), type: 'hive', kind: 'hive', spin: 0, rot0: 0 };
+        if (hiveIsFair(h, wave.map((f) => ({ ...f, kind: f.kind || 'papaya' })))) { wave.push(h); break; }   // 還沒決定種類的，用最長的水果估
       }
     }
     out.push(...wave);
   }
-  out.sort((a, b) => a.born - b.born);
+  if (rule.orders) fillOrders(rng, out, rule);
+  else {                                                 // 每種輪流出場，全部出過一輪才重複，畫面上不會老是同幾種
+    let bag = [];
+    for (const f of out) {
+      if (f.kind) continue;
+      if (!bag.length) bag = KINDS.slice();
+      f.kind = bag.splice(Math.floor(rng() * bag.length), 1)[0];
+    }
+  }
+  out.sort((x, y) => x.born - y.born);
   out.forEach((f, i) => { f.id = i; });
   return out;
 }
@@ -81,11 +102,28 @@ export function planRound(seed, rule = TIMED) {
 export function createRound(seed, rule = TIMED) {
   return {
     seed, rule, plan: planRound(seed, rule), next: 0, live: [],
-    t: 0, count: rule.countdown, said: false, over: false, phase: 0,
-    score: 0, cuts: 0, missed: 0, centers: 0, hives: 0, bestCombo: 0,
+    t: 0, count: rule.countdown, said: false, over: false, won: false, phase: 0,
+    score: 0, cuts: 0, missed: 0, centers: 0, hives: 0, bestCombo: 0, kinds: {},
     combo: 0, lastCut: null, comboTimes: 1, dir: null,
+    lives: rule.lives || 0,
+    order: 0, left: rule.orders ? { ...rule.orders[0] } : null, useful: 0, wrong: 0,
     lockUntil: 0, doubleUntil: 0, laneReady: Array(LANES).fill(0)
   };
+}
+// 闖關星等：完成 1 顆、正確率 1 顆、剩餘時間 1 顆
+export const precision = (r) => (r.useful ? r.useful / (r.useful + r.wrong + r.hives) : 0);
+export function starsOf(r) {
+  return r.won ? 1 + (precision(r) >= PRECISE ? 1 : 0) + (timeLeft(r) >= r.rule.fast ? 1 : 0) : 0;
+}
+function finish(r, ev) {
+  if (r.over) return;
+  ev.push(...endStroke(r));
+  r.over = true; ev.push({ type: 'over', won: r.won });
+}
+function hurt(r, ev) {
+  if (!r.rule.lives || r.over) return;
+  r.lives--; ev.push({ type: 'life', left: r.lives });
+  if (r.lives <= 0) finish(r, ev);
 }
 export const timeLeft = (r) => Math.max(0, r.rule.duration - r.t);
 export const isPlaying = (r) => r.count <= 0 && !r.over;
@@ -128,21 +166,28 @@ export function advance(r, dt) {
     f.cutsLeft = f.need;
     r.live.push(f); ev.push({ type: 'launch', item: f });
   }
-  if (r.t >= r.rule.duration) {                            // 還在空中的不算漏接
-    ev.push(...endStroke(r));
-    r.over = true; ev.push({ type: 'over' });
-    return ev;
-  }
+  if (r.t >= r.rule.duration) { finish(r, ev); return ev; }   // 還在空中的不算漏接
   r.live = r.live.filter((f) => {
     if (r.t - f.born < f.air) return true;
-    if (f.type !== 'hive') { r.missed++; ev.push({ type: 'miss', item: f }); }
+    if (f.type !== 'hive') { r.missed++; ev.push({ type: 'miss', item: f }); hurt(r, ev); }
     return false;
   });
+  if (r.over) return ev;
   if (wasDouble && r.t >= r.doubleUntil) ev.push({ type: 'doubleEnd' });
   const now = Math.ceil(timeLeft(r));
-  if (now < left && now <= 10) ev.push({ type: 'last', n: now });
+  if (now < left && now <= 10 && !r.rule.gentle && !r.rule.lives) ev.push({ type: 'last', n: now });
   if (r.phase < r.rule.phases.length - 1 && r.t >= r.rule.phases[r.phase].until) { r.phase++; ev.push({ type: 'phase', n: r.phase }); }
   return ev;
+}
+
+// 切開的水果倒進訂單；多切或切錯不扣分，只降低正確率
+function serve(r, f, cut, ev) {
+  if (!(r.left[f.kind] > 0)) { r.wrong++; return; }
+  r.useful++; cut.useful = true;
+  r.left[f.kind] = Math.max(0, r.left[f.kind] - (f.type === 'big' ? PORTION : 1));
+  if (Object.values(r.left).some((n) => n > 0)) return;
+  if (++r.order < r.rule.orders.length) { r.left = { ...r.rule.orders[r.order] }; ev.push({ type: 'served' }); return; }
+  r.won = true; finish(r, ev);
 }
 
 function cutItem(r, f, t, center) {
@@ -152,6 +197,7 @@ function cutItem(r, f, t, center) {
     r.live.splice(r.live.indexOf(f), 1);
     r.hives++; r.lockUntil = t + LOCK;
     ev.push({ type: 'hive', item: f, gain });
+    hurt(r, ev);
     return ev;
   }
   if (--f.cutsLeft > 0) return [{ type: 'crack', item: f }];
@@ -161,12 +207,14 @@ function cutItem(r, f, t, center) {
   r.bestCombo = Math.max(r.bestCombo, r.combo);
   r.comboTimes = t < r.doubleUntil ? 2 : 1;
   r.live.splice(r.live.indexOf(f), 1);
-  r.cuts++;
+  r.cuts++; r.kinds[f.kind] = (r.kinds[f.kind] || 0) + 1;
   const precise = center && f.type === 'fruit';
   if (precise) r.centers++;
   const gain = add(r, (f.type === 'big' ? SCORE.big : f.type === 'rainbow' ? SCORE.rainbow : SCORE.fruit) + (precise ? SCORE.center : 0));
   if (f.type === 'rainbow') r.doubleUntil = t + DOUBLE;
-  ev.push({ type: 'cut', item: f, gain, center: precise, combo: r.combo });
+  const cut = { type: 'cut', item: f, gain, center: precise, combo: r.combo };
+  ev.push(cut);
+  if (r.left) serve(r, f, cut, ev);
   return ev;
 }
 
@@ -181,7 +229,7 @@ export function strike(r, view, p0, p1, t0, t1, dir = Math.atan2(p1.y - p0.y, p1
     if (t1 < f.born) continue;
     const c0 = fruitAt(f, Math.max(0, t0 - f.born), view), c1 = fruitAt(f, t1 - f.born, view);
     const s = SHAPES[f.kind], k = view.r * f.size * (f.type === 'hive' ? 0.88 : 1);   // 蜂窩判定小一點，擦邊不罰
-    const hit = hitFruit(p0, p1, c0, c1, c1.rot, s.a * k, s.b * k, f.type === 'hive' ? 0 : TOLERANCE * view.r);
+    const hit = hitFruit(p0, p1, c0, c1, c1.rot, s.a * k, s.b * k, f.type === 'hive' ? 0 : TOLERANCE * view.r, r.rule.gentle);
     if (!hit) f.inside = false;
     else if (!f.inside) { f.inside = true; hits.push([hit, f]); }     // 刀要離開再進來才算下一刀
   }

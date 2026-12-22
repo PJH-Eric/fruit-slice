@@ -3,7 +3,23 @@ export const TONE = {
   watermelon: { snap: 1500, snapGain: 0.55, wet: 520, wetGain: 0.95, len: 0.2 },   // 厚皮、水分多
   pineapple: { snap: 2300, snapGain: 0.75, wet: 900, wetGain: 0.6, len: 0.15 },    // 粗硬
   starfruit: { snap: 3800, snapGain: 0.7, wet: 1500, wetGain: 0.45, len: 0.1 },    // 清脆
-  dragonfruit: { snap: 1800, snapGain: 0.4, wet: 700, wetGain: 0.85, len: 0.17 }   // 軟、多汁
+  dragonfruit: { snap: 1800, snapGain: 0.4, wet: 700, wetGain: 0.85, len: 0.17 },  // 軟、多汁
+  mango: { snap: 1400, snapGain: 0.3, wet: 600, wetGain: 0.9, len: 0.19 },
+  guava: { snap: 3300, snapGain: 0.8, wet: 1300, wetGain: 0.4, len: 0.1 },
+  papaya: { snap: 1500, snapGain: 0.35, wet: 560, wetGain: 0.9, len: 0.19 },
+  kiwi: { snap: 2000, snapGain: 0.4, wet: 880, wetGain: 0.75, len: 0.13 },
+  apple: { snap: 3500, snapGain: 0.9, wet: 1400, wetGain: 0.4, len: 0.09 },
+  orange: { snap: 2200, snapGain: 0.45, wet: 980, wetGain: 0.85, len: 0.16 },
+  lemon: { snap: 2500, snapGain: 0.5, wet: 1150, wetGain: 0.75, len: 0.14 },
+  peach: { snap: 1700, snapGain: 0.35, wet: 760, wetGain: 0.85, len: 0.17 },
+  strawberry: { snap: 2600, snapGain: 0.35, wet: 1200, wetGain: 0.8, len: 0.12 },
+  avocado: { snap: 1200, snapGain: 0.4, wet: 480, wetGain: 0.8, len: 0.16 },
+  coconut: { snap: 1300, snapGain: 1, wet: 420, wetGain: 0.9, len: 0.13 },            // 硬殼
+  melon: { snap: 1600, snapGain: 0.5, wet: 540, wetGain: 0.95, len: 0.2 },
+  passionfruit: { snap: 2700, snapGain: 0.7, wet: 1050, wetGain: 0.8, len: 0.13 },
+  pomegranate: { snap: 2400, snapGain: 0.7, wet: 1000, wetGain: 0.75, len: 0.15 },
+  waxapple: { snap: 3700, snapGain: 0.75, wet: 1500, wetGain: 0.45, len: 0.09 },
+  mangosteen: { snap: 1900, snapGain: 0.6, wet: 820, wetGain: 0.7, len: 0.14 }
 };
 const SCALE = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 

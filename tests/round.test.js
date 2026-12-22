@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeView, fruitAt } from '../public/js/rules.js';
-import { TIMED, planRound, hiveIsFair, createRound, advance, strike, strikeLane, liftBlade, recount, timeLeft, accuracy } from '../public/js/round.js';
+import { TIMED } from '../public/js/modes.js';
+import { planRound, hiveIsFair, createRound, advance, strike, strikeLane, liftBlade, recount, timeLeft, accuracy } from '../public/js/round.js';
 
 test('每種會出現的東西都有外形；水果都有切聲與果汁色', async () => {
   const { TONE } = await import('../public/js/audio.js'), { JUICE } = await import('../public/js/art.js'), { SHAPES } = await import('../public/js/rules.js');

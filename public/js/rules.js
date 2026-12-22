@@ -6,6 +6,22 @@ export const SHAPES = {
   pineapple: { a: 1.24, b: 0.88 },
   starfruit: { a: 1.26, b: 0.86 },
   dragonfruit: { a: 1.12, b: 0.92 },
+  mango: { a: 1.18, b: 0.9 },
+  guava: { a: 1.04, b: 0.98 },
+  papaya: { a: 1.28, b: 0.84 },
+  kiwi: { a: 1.02, b: 0.88 },
+  apple: { a: 0.96, b: 1.02 },
+  orange: { a: 0.98, b: 0.98 },
+  lemon: { a: 1.12, b: 0.84 },
+  peach: { a: 0.98, b: 1 },
+  strawberry: { a: 1.06, b: 0.88 },
+  avocado: { a: 1.2, b: 0.86 },
+  coconut: { a: 1.06, b: 1.04 },
+  melon: { a: 1.08, b: 1.02 },
+  passionfruit: { a: 0.94, b: 0.9 },
+  pomegranate: { a: 0.98, b: 1.02 },
+  waxapple: { a: 1.02, b: 0.94 },
+  mangosteen: { a: 0.9, b: 0.98 },
   hive: { a: 1.05, b: 0.95 }
 };
 
@@ -36,13 +52,13 @@ export function fruitAt(f, t, view) {
 
 // 一段刀痕（p0→p1）對上移動中的橢圓水果（中心 c0→c1）。
 // 用相對運動計算，水果和手指都快的時候也不會穿過去。
-export function hitFruit(p0, p1, c0, c1, rot, a, b, tol = 0) {
+export function hitFruit(p0, p1, c0, c1, rot, a, b, tol = 0, touch = false) {
   const cos = Math.cos(-rot), sin = Math.sin(-rot);
   const local = (p, c) => {
     const x = p.x - c.x, y = p.y - c.y;
     return { x: (x * cos - y * sin) / (b + tol), y: (x * sin + y * cos) / (a + tol) };
   };
-  if (p0.x === p1.x && p0.y === p1.y) return null;   // 手指沒動，水果自己撞上來不算
+  if (!touch && p0.x === p1.x && p0.y === p1.y) return null;   // 手指沒動，水果自己撞上來不算（幼幼班例外）
   const s = local(p0, c0), e = local(p1, c1);
   const dx = e.x - s.x, dy = e.y - s.y, len2 = dx * dx + dy * dy;
   const k = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(s.x * dx + s.y * dy) / len2));
