@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { SHAPES, makeView, fruitAt } from '../public/js/rules.js';
+import { JUICE } from '../public/js/art.js';
+import { TONE } from '../public/js/audio.js';
 import { KINDS, ENDLESS, KIDS, LEVELS, TUTORIAL } from '../public/js/modes.js';
 import { planRound, createRound, advance, strike, supplyOf, starsOf, precision, PORTION } from '../public/js/round.js';
 import { createTutorial, runTutorial, STEPS } from '../public/js/tutorial.js';
@@ -12,7 +14,18 @@ const item = (kind, over = {}) => ({ id: 0, type: 'fruit', kind, size: 1, need: 
 function start(rule) { const r = createRound(rule.seed || 1, rule); r.count = 0; r.t = 2; r.plan = []; r.next = 0; return r; }
 function cut(r, f) { r.live.push(f); const c = fruitAt(f, r.t - f.born, V); return strike(r, V, { x: c.x - 300, y: c.y }, { x: c.x + 300, y: c.y }, r.t, r.t); }
 
-test('20 種水果都有外形，而且一局裡輪流出現', () => { assert.equal(new Set(KINDS).size, 20); assert.equal(new Set(planRound(3).map((f) => f.kind)).size, 21); for (const k of KINDS) assert.ok(SHAPES[k], k); });
+test('28 種水果都有外形、果汁和切聲，非訂單模式完整輪替', () => {
+  assert.equal(new Set(KINDS).size, 28);
+  for (const k of KINDS) assert.ok(SHAPES[k] && JUICE[k]?.length === 3 && TONE[k]?.len > 0, k);
+  for (const seed of [1, 3, 7, 101]) {
+    for (const rule of [undefined, ENDLESS, KIDS]) {
+      const p = planRound(seed, rule).filter(f => f.type === 'fruit').map(f => f.kind);
+      const first = p.slice(0, KINDS.length);
+      assert.equal(new Set(first).size, first.length, '第一輪不可重複');
+      if (p.length >= KINDS.length) assert.deepEqual(new Set(first), new Set(KINDS));
+    }
+  }
+});
 
 test('30 關：每張訂單的時段內都有 1.5 倍以上的水果，第 11 關起才有蜂窩', () => {
   assert.equal(LEVELS.length, 30);

@@ -1,6 +1,7 @@
 // 各模式的規則設定。數值都集中在這裡，round.js 照設定跑。
 export const KINDS = ['watermelon', 'pineapple', 'mango', 'guava', 'dragonfruit', 'papaya', 'kiwi', 'starfruit', 'apple', 'orange', 'lemon', 'peach',
-  'strawberry', 'avocado', 'coconut', 'melon', 'passionfruit', 'pomegranate', 'waxapple', 'mangosteen'];
+  'strawberry', 'avocado', 'coconut', 'melon', 'passionfruit', 'pomegranate', 'waxapple', 'mangosteen',
+  'banana', 'grape', 'pear', 'cherry', 'lychee', 'longan', 'blueberry', 'persimmon'];
 
 export const TIMED = {
   id: 'timed', duration: 60, countdown: 3,

@@ -33,10 +33,23 @@ async function cutUntil(page, stop, [width, height], limit = 40000) {
     if (Date.now() > end) throw Error('卡住：' + JSON.stringify(s));
     if (s.screen !== 'game' || s.over || stop(s)) return s;
     const all = (await page.evaluate(() => __game.live())).filter((f) => f.y < height * 0.82 && f.age > 0.3), fruit = all.filter((f) => f.type !== 'hive' && f.wanted).sort((a, b) => a.x - b.x), hive = all.filter((f) => f.type === 'hive');
-    if (!fruit.length || s.count > 0) { await page.waitForTimeout(30); continue; }
-    const a = fruit[0], b = fruit.length > 1 ? fruit[fruit.length - 1] : { x: a.x + 60, y: a.y - 60 }, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, r = Math.min(width, height) * 0.16;
-    if (hive.some((h) => Math.abs((h.x - a.x) * uy - (h.y - a.y) * ux) < r * 1.2)) { await page.waitForTimeout(40); continue; }
-    await page.mouse.move(a.x - ux * r, a.y - uy * r); await page.mouse.down(); await page.mouse.move(b.x + ux * r, b.y + uy * r, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80);
+    if (!fruit.length || s.count > 0 || s.tut === 1 && fruit.length < 3) { await page.waitForTimeout(30); continue; }
+    // 真實快滑只需一段 pointermove，避免測試機併行負載把六段滑動拖成 >0.25 秒。
+    // 教學第二步等待三顆都可切，訂單模式則要避開不是訂單的水果。
+    const avoid = s.mode === 'level' ? all.filter(f => !f.wanted || f.type === 'hive') : hive;
+    const r = Math.min(width, height) * 0.16;
+    const segment = (a, b) => {
+      const d = Math.hypot(b.x-a.x,b.y-a.y) || 1, ux=(b.x-a.x)/d, uy=(b.y-a.y)/d;
+      const x0=Math.max(1,Math.min(width-1,a.x-ux*r)), y0=Math.max(1,Math.min(height-1,a.y-uy*r));
+      const x1=Math.max(1,Math.min(width-1,b.x+ux*r)), y1=Math.max(1,Math.min(height-1,b.y+uy*r));
+      const dx=x1-x0,dy=y1-y0,len=dx*dx+dy*dy || 1;
+      if(avoid.some(h=>{const k=Math.max(0,Math.min(1,((h.x-x0)*dx+(h.y-y0)*dy)/len));return Math.hypot(h.x-x0-k*dx,h.y-y0-k*dy)<r*1.1;})) return null;
+      return [x0,y0,x1,y1];
+    };
+    const pair=fruit.length>1 && segment(fruit[0],fruit[fruit.length-1]);
+    const stroke=pair || (s.tut===1 ? null : fruit.map(a=>segment(a,{x:a.x+50,y:a.y-50})).find(Boolean));
+    if(!stroke){await page.waitForTimeout(40);continue;}
+    await page.mouse.move(stroke[0],stroke[1]); await page.mouse.down(); await page.mouse.move(stroke[2],stroke[3]); await page.mouse.up(); await page.waitForTimeout(80);
   }
 }
 // 目前這一層有沒有超出畫面、文字被切掉、按鈕太小、蓋到右上角

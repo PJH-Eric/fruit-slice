@@ -10,6 +10,8 @@ import { t, num, LANGS, getLang, setLang, onLang, initLang } from './i18n.js';
 import { el, stars, paintModes, paintLevels, paintBrief, paintDex, paintRecords } from './menus.js';
 import { lobbyUrl } from './lobby.js';
 import * as audio from './audio.js';
+import { createFruitVoice } from './voice.js';
+const fruitVoice = createFruitVoice();
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const stage = $('#stage');
@@ -44,6 +46,7 @@ function back() {
   if (link) layers[top()].querySelector(link)?.focus({ preventScroll: true });
 }
 function goHome() {
+  fruitVoice.stop();
   screen = 'home'; round = null; tut = null; path = ['home']; stopLoop(); setMode('home');
   view.setScene('parlor'); view.clear(); view.draw(null, [], 0);
   $('#play').hidden = true; $('#count').hidden = true; $('#order').hidden = true; $('#double').hidden = true; $('#stung').hidden = true;
@@ -62,7 +65,9 @@ function goBrief() { if (!store.data.tutorial) startTutorial(newRound); else new
 const sceneOf = (r) => (r.level ? SHOPS[Math.floor((r.level - 1) / 10)] : SCENE[r.id]);
 function begin(r) {
   const fixed = new URLSearchParams(location.search).get('seed');
-  audio.unlock(); view.setScene(sceneOf(r)); view.clear(); view.setNoteTop(r.orders ? 150 : 112);
+  audio.unlock();
+  if (r.gentle && store.data.settings.voice === 'on') fruitVoice.start(getLang(), t('voice.ready')); else fruitVoice.stop();
+  view.setScene(sceneOf(r)); view.clear(); view.setNoteTop(r.orders ? 150 : 112);
   round = createRound(r.seed ?? (fixed ? Number(fixed) >>> 0 : (Math.random() * 2 ** 32) >>> 0), r);
   screen = 'game'; path = []; ending = 0; slow = 0; blades.clear(); trails = []; hud = {}; shot = { rank: 0, wait: 0 }; result = null; startedAt = Date.now();
   setMode(r.id); $('#count').hidden = true;
@@ -83,9 +88,9 @@ function endTutorial() {
 
 function pause() {
   if (screen !== 'game' || round.over) return;
-  dropBlades(); screen = 'pause'; stopLoop(); $('#count').hidden = true; path = ['pause']; render();
+  fruitVoice.stop(); dropBlades(); screen = 'pause'; stopLoop(); $('#count').hidden = true; path = ['pause']; render();
 }
-function resume() { audio.unlock(); screen = 'game'; if (!tut) recount(round); path = []; render(); startLoop(); }
+function resume() { audio.unlock(); if (rule.gentle && store.data.settings.voice === 'on') fruitVoice.start(getLang()); screen = 'game'; if (!tut) recount(round); path = []; render(); startLoop(); }
 function openSettings() {
   if (top() === 'settings') return;
   closeLang();
@@ -96,6 +101,7 @@ function openSettings() {
 // ---- 結算 ----
 let result = null;
 function finishRound() {
+  fruitVoice.stop();
   screen = 'over'; stopLoop(); path = ['result'];
   const g = {
     id: `${startedAt}-${round.seed}`, mode: rule.id, at: Date.now(), score: round.score, time: Math.round(round.t * 100) / 100, cuts: round.cuts, kinds: round.kinds,
@@ -215,7 +221,7 @@ function handle(events, at) {
     if (e.type === 'cut') {
       const c = view.split(e.item, at.p || center(e.item, at.t), at.dir, at.speed, at.t);
       lastSpot = c;
-      if (round.rule.gentle) { view.note(t('f.' + e.item.kind), c.x, c.y - r * 1.7, 1.25); speak(e.item.kind); }
+      if (round.rule.gentle) { view.note(t('f.' + e.item.kind), c.x, c.y - r * 1.7, 1.25); fruitVoice.say(t('f.' + e.item.kind)); }
       else if (round.rule.orders) { if (!e.useful) view.note(t('n.wrong'), c.x, c.y - r * 1.1, 0.7, true); else bump(e.item.kind); }
       else if (scored) view.note(e.center ? `${t('n.center')} ${signed(e.gain)}` : signed(e.gain), c.x, c.y - r * 1.1, e.center ? 0.95 : 0.75);
       audio.slice(e.item.kind, e.combo);
@@ -247,14 +253,6 @@ const center = (f, at) => { const c = fruitAt(f, at - f.born, view.view); return
 function hit(strong, at) {                                   // 切中瞬間稍微放慢，手感更紮實
   if (!view.calm) slow = Math.max(slow, strong ? 0.09 : 0.035);
   if (at.touch) navigator.vibrate?.(8);
-}
-function speak(kind) {
-  const s = window.speechSynthesis;
-  if (!s || store.data.settings.voice !== 'on') return;
-  const lang = { 'zh-Hant': 'zh-TW', 'zh-Hans': 'zh-CN', en: 'en' }[getLang()], voices = s.getVoices();
-  const voice = voices.find((v) => v.lang.replace('_', '-').startsWith(lang)) || voices.find((v) => v.lang.startsWith(lang.slice(0, 2)));
-  if (!voice) return;                                        // 沒有對應語音就只顯示文字
-  s.cancel(); const u = new SpeechSynthesisUtterance(t('f.' + kind)); u.voice = voice; u.lang = voice.lang; u.rate = 0.95; s.speak(u);
 }
 let countTimer = 0;
 function showCount(text) {
@@ -329,6 +327,7 @@ for (const c of CHOICES) {
 }
 function applySettings() {
   const s = store.data.settings;
+  if (s.voice !== 'on') fruitVoice.stop();
   audio.setSound(s.sound === 'on'); audio.setMusic(s.music === 'on'); view.setJuice({ low: 0.4, mid: 1, high: 1.8 }[s.juice]);
   for (const row of $$('#rows .row')) { row.setAttribute('aria-label', t(row.dataset.name)); row.firstChild.textContent = t(row.dataset.name); }
   for (const b of $$('#rows button')) { const on = s[b.dataset.key] === b.dataset.v; b.textContent = t(b.dataset.v); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
@@ -363,6 +362,8 @@ menu.addEventListener('keydown', (e) => {
 });
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#tools')) closeLang(); });
 onLang(() => {
+  fruitVoice.stop(); fruitVoice.prepare();
+  if (screen === 'game' && rule.gentle && store.data.settings.voice === 'on') fruitVoice.start(getLang());
   document.body.classList.toggle('en', getLang() === 'en');
   for (const li of menu.children) li.setAttribute('aria-selected', li.dataset.lang === getLang());
   applySettings(); if (top()) PAINT[top()]?.();

@@ -22,6 +22,14 @@ export const SHAPES = {
   pomegranate: { a: 0.98, b: 1.02 },
   waxapple: { a: 1.02, b: 0.94 },
   mangosteen: { a: 0.9, b: 0.98 },
+  banana: { a: 1.28, b: 0.73 },
+  grape: { a: 1.03, b: 0.96 },
+  pear: { a: 1.15, b: 0.95 },
+  cherry: { a: 0.95, b: 0.97 },
+  lychee: { a: 1.02, b: 0.97 },
+  longan: { a: 0.96, b: 0.98 },
+  blueberry: { a: 0.91, b: 1.01 },
+  persimmon: { a: 0.91, b: 1.04 },
   hive: { a: 1.05, b: 0.95 }
 };
 

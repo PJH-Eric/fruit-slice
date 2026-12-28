@@ -1,0 +1,25 @@
+name: Verify Fruit Slice
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.12.1"
+      - name: 規則、關卡、語音與紀錄測試
+        run: npm test
+      - name: 驗證 SEO 與 GA4 建置
+        run: node scripts/inject-seo.cjs
+      - name: 安裝瀏覽器測試工具
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: 幼幼班首次語音與響應式圖鑑
+        run: node scripts/voice-check.cjs
