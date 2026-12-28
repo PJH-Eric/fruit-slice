@@ -34,11 +34,12 @@ export const ACHIEVEMENTS = [
   { id: 'clean', icon: 'hive', goal: 60, now: (d, g) => (g?.mode === 'timed' && !g.hives ? g.cuts : 0) },
   { id: 'order', icon: 'lemon', goal: 1, now: (d) => Object.keys(d.levels).length },
   ...SHOPS.map((id, i) => ({ id, icon: ['melon', 'pineapple', 'watermelon'][i], ...shop(i) })),
-  { id: 'dex', icon: 'dragonfruit', goal: KINDS.length, now: (d) => Object.keys(d.seen).length },
+  { id: 'dex', icon: 'dragonfruit', goal: 20, now: (d) => KINDS.filter((k) => d.seen[k]).length },
+  { id: 'dexAll', icon: 'persimmon', goal: KINDS.length, now: (d) => KINDS.filter((k) => d.seen[k]).length },
   { id: 'score', icon: 'mango', goal: 2000, now: (d) => d.best.timed },
   { id: 'endless', icon: 'coconut', goal: 90, now: (d) => d.best.endless }
 ];
-export const CUMULATIVE = ['first', 'order', 'stall', 'parlor', 'market', 'dex', 'score', 'endless'];   // 列表上會顯示進度的成就
+export const CUMULATIVE = ['first', 'order', 'stall', 'parlor', 'market', 'dex', 'dexAll', 'score', 'endless'];   // 列表上會顯示進度的成就
 
 // 把一局的結果記進存檔 d；同一局只算一次。g：{id, mode, at, score, time, cuts, kinds, level, stars, bestCombo, centers, hives}
 export function addRound(d, g) {

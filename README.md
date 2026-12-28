@@ -9,7 +9,7 @@
 | 不漏接 | 越來越快，漏接或碰到蜂窩共 3 次結束 |
 | 幼幼班 | 水果又大又慢，沒有輸贏，會念出水果名稱 |
 
-另有三步教學、20 種水果圖鑑、紀錄、12 個成就、結算圖片分享，以及繁中、簡中、英文。
+另有三步教學、28 種水果圖鑑、紀錄、13 個成就、結算圖片分享，以及繁中、簡中、英文。
 
 ## 啟動
 
@@ -24,6 +24,7 @@
 | `public/js/app.js`、`menus.js` | 流程、輸入與選單 |
 | `public/js/art.js`、`scene.js`、`render.js` | 水果、三家店的背景、切開效果 |
 | `public/js/audio.js` | 音效與音樂，全部由程式合成 |
+| `public/js/voice.js` | 幼幼班語音預先載入、依序念名與錯誤重試 |
 | `public/js/storage.js` | 本機紀錄與成就 |
 | `public/js/locales.js` | 繁中與英文文字 |
 
@@ -36,6 +37,7 @@ npm test                            規則、關卡、紀錄與翻譯
 node scripts/balance.mjs            模擬玩家的分數
 node scripts/balance.mjs levels     模擬玩家的過關率與星數
 node scripts/play-check.cjs flow    真瀏覽器走完全部流程（另有 screens、full、edge）
+node scripts/voice-check.cjs       第一顆水果語音、三語系及手機／桌機圖鑑檢查
 node scripts/make-art.cjs           重新產生圖示與分享圖
 ```
 

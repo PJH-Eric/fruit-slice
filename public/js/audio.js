@@ -19,7 +19,15 @@ export const TONE = {
   passionfruit: { snap: 2700, snapGain: 0.7, wet: 1050, wetGain: 0.8, len: 0.13 },
   pomegranate: { snap: 2400, snapGain: 0.7, wet: 1000, wetGain: 0.75, len: 0.15 },
   waxapple: { snap: 3700, snapGain: 0.75, wet: 1500, wetGain: 0.45, len: 0.09 },
-  mangosteen: { snap: 1900, snapGain: 0.6, wet: 820, wetGain: 0.7, len: 0.14 }
+  mangosteen: { snap: 1900, snapGain: 0.6, wet: 820, wetGain: 0.7, len: 0.14 },
+  banana: { snap: 1500, snapGain: 0.32, wet: 550, wetGain: 0.7, len: 0.16 },
+  grape: { snap: 2200, snapGain: 0.35, wet: 910, wetGain: 0.82, len: 0.13 },
+  pear: { snap: 3200, snapGain: 0.68, wet: 1290, wetGain: 0.58, len: 0.11 },
+  cherry: { snap: 2350, snapGain: 0.45, wet: 980, wetGain: 0.8, len: 0.12 },
+  lychee: { snap: 1800, snapGain: 0.45, wet: 650, wetGain: 0.85, len: 0.16 },
+  longan: { snap: 2550, snapGain: 0.55, wet: 850, wetGain: 0.68, len: 0.13 },
+  blueberry: { snap: 2550, snapGain: 0.32, wet: 1050, wetGain: 0.72, len: 0.11 },
+  persimmon: { snap: 1650, snapGain: 0.38, wet: 690, wetGain: 0.83, len: 0.17 }
 };
 const SCALE = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 

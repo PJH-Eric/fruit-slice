@@ -61,7 +61,7 @@ test('成就：剛好達到門檻才解鎖，而且只通知一次', () => {
   assert.deepEqual(got({ id: '4', mode: 'endless', time: 89.9 }), []); assert.deepEqual(got({ id: '5', mode: 'endless', time: 90 }), ['endless']);
   for (let l = 1; l <= 9; l++) got({ id: 'l' + l, mode: 'level', level: l, stars: 1 });
   assert.deepEqual(got({ id: 'l10', mode: 'level', level: 10, stars: 1 }), ['stall']);
-  assert.deepEqual(got({ id: 'k', kinds: Object.fromEntries(KINDS.map((k) => [k, 1])) }), ['dex']);
+  assert.deepEqual(got({ id: 'k', kinds: Object.fromEntries(KINDS.map((k) => [k, 1])) }), ['dex', 'dexAll']);
   assert.deepEqual(clean(JSON.parse(JSON.stringify(d))), d);          // 存檔再讀回來不變
 });
 test('只留最近 100 局，累計不減；清除後保留設定', () => {
@@ -69,4 +69,15 @@ test('只留最近 100 局，累計不減；清除後保留設定', () => {
   for (let i = 0; i < 130; i++) addRound(d, game({ id: 'r' + i }));
   assert.deepEqual([d.rounds.length, d.rounds[0].id, d.played.timed, d.cuts], [100, 'r129', 130, 3900]);
   clearRecords(d); assert.deepEqual([d.rounds.length, d.cuts, d.best.timed, d.settings.music, d.tutorial, Object.keys(d.done).length], [0, 0, 0, 'off', true, 0]);
+});
+
+test('既有水果博士成就保留，新增圖鑑全收集成就', () => {
+  const original = KINDS.slice(0, 20);
+  const old = clean({ seen: Object.fromEntries(original.map(k => [k, 1])), done: { dex: 1234 } });
+  assert.equal(old.done.dex, 1234);
+  assert.equal(old.done.dexAll, undefined);
+  const got = addRound(old, game({ id: 'new-fruits', kinds: Object.fromEntries(KINDS.slice(20).map(k => [k, 1])) }));
+  assert.ok(got.unlocked.includes('dexAll'));
+  assert.ok(!got.unlocked.includes('dex'));
+  assert.equal(Object.keys(clean(old).seen).length, 28);
 });
